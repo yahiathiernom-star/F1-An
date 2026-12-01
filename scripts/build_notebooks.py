@@ -31,17 +31,17 @@ common_root = """
     RAW = ROOT / 'data' / 'raw'
 """
 
-save("01_audit_exploration.ipynb", [
+save("01_data_audit.ipynb", [
     md("""
-    # 01 — Audit et exploration initiale
+    # 01 — Initial data audit and exploration
 
-    Ce notebook inspecte les 17 CSV téléchargés sans modifier les fichiers bruts. Le périmètre d’analyse est constitué des résultats de Grands Prix, reliés à la date et à la saison de `races.csv`. `sprint_results.csv` est inventorié, mais jamais joint aux résultats principaux.
+    This notebook inspects all 17 downloaded CSV files without changing the raw files. The analysis scope uses Grand Prix results joined to the race date and season in `races.csv`. `sprint_results.csv` is inventoried but never joined to the main results.
     """),
     code(common_root + """
     import pandas as pd
     import numpy as np
     files = sorted(RAW.glob('*.csv'))
-    assert len(files) == 17, f"17 CSV attendus, {len(files)} trouvés"
+    assert len(files) == 17, f"Expected 17 CSV files, found {len(files)}"
     inventory = []
     frames = {}
     for path in files:
@@ -63,9 +63,9 @@ save("01_audit_exploration.ipynb", [
     display(column_schema)
     """),
     md("""
-    ## Schéma et qualité des variables utiles
+    ## Schema and quality of relevant variables
 
-    La documentation source précise que `position` est la position finale classée (vide si non classé), `positionText` conserve les codes de résultat, `positionOrder` sert à trier tous les résultats (classés d’abord), et `grid` est la position de départ réelle. Les colonnes de temps manquantes ne seront pas utilisées dans nos indicateurs.
+    The source documentation defines `position` as the final classified position (blank if unclassified), `positionText` as the textual result code, `positionOrder` as a sorting order that includes unclassified results after classified ones, and `grid` as the actual starting grid position. Missing timing fields are not used in our indicators.
     """),
     code("""
     results = frames['results']
@@ -105,17 +105,17 @@ save("01_audit_exploration.ipynb", [
     display(key_checks)
     """),
     md("""
-    **Constat d’audit :** la table jointe pertinente dépasse le seuil du cours. Les champs catégoriels et numériques sont présents, les dates sont renseignées. `position` et plusieurs temps contiennent des valeurs manquantes documentées : elles ne seront pas remplacées par zéro. Une jointure many-to-one réussit sans perte ni multiplication de lignes.
+    **Audit finding:** the relevant joined table exceeds the course threshold. It contains categorical and numeric fields, and race dates are present. `position` and several timing fields contain documented missing values; they will not be replaced with zero. The many-to-one join succeeds without losing or multiplying rows.
 
-    La documentation du schéma consultée est disponible dans le [dépôt du créateur](https://github.com/Arths17/f1-dataset/blob/main/output/SCHEMA.md). Les sprints se trouvent dans une table séparée et sont exclus.
+    The consulted schema documentation is available in the [creator's repository](https://github.com/Arths17/f1-dataset/blob/main/output/SCHEMA.md). Sprint results are stored in a separate table and are excluded.
     """),
 ])
 
-save("02_nettoyage.ipynb", [
+save("02_data_cleaning.ipynb", [
     md("""
-    # 02 — Diagnostic et préparation
+    # 02 — Data diagnosis and preparation
 
-    Le nettoyage conserve la source intacte. On filtre les saisons 2000–2025 à partir de `races.year`, relie les tables avec vérification des cardinalités et ajoute des indicateurs de classification et de prise du départ. Les enregistrements incomplets restent visibles.
+    The cleaning step preserves the source data. We filter seasons 2000–2025 using `races.year`, join tables with cardinality checks, and add classification and starter indicators. Incomplete records remain visible.
     """),
     code(common_root + """
     import pandas as pd
@@ -125,23 +125,23 @@ save("02_nettoyage.ipynb", [
     display(pd.Series(join_counts, name='rows / checks').to_frame())
     """),
     md("""
-    ## Journal des décisions
+    ## Cleaning decision log
 
-    | Problème | Mesure observée | Décision | Justification et effet |
+    | Issue | Measured amount | Decision | Rationale and effect |
     |---|---:|---|---|
-    | `\\N` et valeurs absentes dans les CSV | Lues comme valeurs manquantes; bruts inchangés | Garder les manquants | Les champs timing/sessions ne sont pas requis par les quatre questions; `position` vide décrit un résultat non classé selon le schéma. |
-    | `position` manquant en 2000–2025 | Compté ci-dessous | Conserver, marquer non classé | Exclu du calcul des positions gagnées/perdues; conservé comme non-classement pour Q3. |
-    | Résultats sans position de grille exploitable | `grid <= 0`, compté ci-dessous | Ne pas calculer le delta de places | Une grille nulle ne signifie pas un départ depuis la première place; la place de départ n’est pas exploitable pour la différence demandée. |
-    | Répétitions `(raceId, driverId)` | Aucune dans le périmètre; 91 dans l’historique pré-2000 | Garder les résultats; ne pas dédupliquer | Les partages de voiture historiques expliquent certaines répétitions; `resultId` reste unique. |
-    | Non-partants | Statuts explicitement pré-départ | Exclus du dénominateur Q3 seulement | Le taux de non-classement porte sur ceux qui ont pris le départ. Ces lignes restent dans la table préparée. |
+    | `\\N` and blank CSV values | Read as missing; raw files unchanged | Keep missing values | Timing and session fields are not needed for the four questions; blank `position` represents an unclassified result in the source schema. |
+    | Missing `position` in 2000–2025 | Counted below | Keep and mark unclassified | Excluded from place-change calculations; retained as non-classification for Q3. |
+    | Results without a usable grid position | `grid <= 0`, counted below | Do not calculate place change | A zero grid value does not mean a start from first place; the starting place is not usable for the requested difference. |
+    | Repeated `(raceId, driverId)` pairs | None in scope; 91 in pre-2000 history | Keep results; do not deduplicate | Historical shared-car entries explain some repeats; `resultId` remains unique. |
+    | Non-starters | Explicit pre-race statuses | Exclude only from Q3 denominator | The non-classification rate is among drivers who started. These rows remain in the prepared table. |
     """),
     code("""
     cleaning_log = pd.DataFrame([
-        ['position vide', int(analysis['position'].isna().sum()), 'Conservé; statut non classé', 'Pas de position de course exploitable; garde le signal Q3'],
-        ['grid <= 0', int(analysis['grid'].le(0).sum()), 'Conservé; delta de places non calculé', 'Pas de place de grille positive à soustraire'],
-        ['statut exclu du dénominateur de départ', int((~analysis['started']).sum()), 'Conservé; exclu de Q3 starters', ', '.join(sorted(START_EXCLUSIONS))],
-        ['date manquante dans le périmètre', int(analysis['date'].isna().sum()), 'Aucune ligne exclue', 'Date présente pour chaque résultat du périmètre'],
-        ['doublon pilote-course dans le périmètre', int(analysis.duplicated(['raceId','driverId']).sum()), 'Aucune suppression', 'Aucun doublon constaté'],
+        ['missing position', int(analysis['position'].isna().sum()), 'Retained; marked unclassified', 'No usable finishing position; preserves the Q3 signal'],
+        ['grid <= 0', int(analysis['grid'].le(0).sum()), 'Retained; no place change calculated', 'No positive grid position to subtract'],
+        ['status excluded from starter denominator', int((~analysis['started']).sum()), 'Retained; excluded from Q3 starters', ', '.join(sorted(START_EXCLUSIONS))],
+        ['missing date in scope', int(analysis['date'].isna().sum()), 'No rows excluded', 'Every result in scope has a date'],
+        ['duplicate driver-race pair in scope', int(analysis.duplicated(['raceId','driverId']).sum()), 'No rows removed', 'No duplicates found'],
     ], columns=['problem', 'rows_or_values', 'decision', 'reason_and_effect'])
     display(cleaning_log)
     """),
@@ -149,34 +149,34 @@ save("02_nettoyage.ipynb", [
     # Quantify final-position and start-grid usability separately; the counts can overlap.
     q2_exclusions = pd.DataFrame({
         'rows': [analysis['position'].isna().sum(), (analysis['grid'].le(0) & analysis['position'].notna()).sum()],
-    }, index=['position non classée', 'position classée mais grid <= 0'])
+    }, index=['unclassified finishing position', 'classified position but grid <= 0'])
     display(q2_exclusions)
-    print('Status distribution for non-starters:')
+    print('Status counts for non-starters:')
     display(analysis.loc[~analysis['started'], 'status'].value_counts().rename('rows').to_frame())
     """),
     md("""
-    `positionOrder` contient bien un ordre numérique même pour des résultats non classés; le schéma précise qu’il sert au tri après les classés. Il ne sera donc pas utilisé comme position d’arrivée pour Q2. Pour Q3, `position.notna()` suit la définition source de position classée; les statuts `+1 Lap`, `+2 Laps`, etc. restent classés lorsqu’une position est renseignée. Les statuts d’abandon ne sont pas regroupés en pannes mécaniques, car les libellés historiques ne garantissent pas une taxonomie homogène.
+    `positionOrder` contains a numeric order even for unclassified results; the schema says it sorts those after the classified finishers. It is therefore not used as the finishing position for Q2. For Q3, `position.notna()` follows the source definition of a classified position; `+1 Lap`, `+2 Laps`, and similar statuses remain classified when a position is present. Retirement statuses are not grouped as mechanical failures because historical labels do not support a consistent taxonomy.
     """),
     code("""
     processed_dir = ROOT / 'data' / 'processed'
     processed_dir.mkdir(parents=True, exist_ok=True)
     analysis.to_csv(processed_dir / 'race_results_2000_2025.csv', index=False)
-    print(f'{len(analysis):,} lignes préparées; CSV dérivé écrit localement dans {processed_dir.relative_to(ROOT)} (ignoré par Git).')
+    print(f'{len(analysis):,} rows prepared; derived CSV saved locally to {processed_dir.relative_to(ROOT)} (ignored by Git).')
     """),
 ])
 
-save("03_analyse_f1.ipynb", [
+save("03_f1_analysis.ipynb", [
     md("""
-    # 03 — La Formule 1 est-elle devenue plus prévisible entre 2000 et 2025 ?
+    # 03 — Has Formula 1 become more predictable between 2000 and 2025?
 
-    ## Questions métier
+    ## Business questions
 
-    1. **Partir en pole position donne-t-il réellement un avantage pour gagner un Grand Prix ?**
-    2. **Les grandes remontées en course sont-elles devenues plus rares ?**
-    3. **Les pilotes terminent-ils plus souvent les Grands Prix qu’avant ?**
-    4. **Les victoires sont-elles de plus en plus concentrées entre quelques constructeurs ?**
+    1. **Does starting from pole position really give a driver an advantage in winning a Grand Prix?**
+    2. **Have major race comebacks become less common?**
+    3. **Do drivers finish Grands Prix more often than before?**
+    4. **Are Grand Prix wins becoming more concentrated among a few constructors?**
 
-    La population est constituée des pilotes et constructeurs en Grand Prix. La période va de 2000 à 2025 inclus. Les sprints sont exclus : seul `results.csv` est utilisé, jamais `sprint_results.csv`. Les comparaisons sont descriptives; elles n’établissent pas de causalité.
+    The population is drivers and constructors in Grands Prix from 2000 through 2025 inclusive. Sprint races are excluded: only `results.csv` is used, never `sprint_results.csv`. Comparisons are descriptive and do not establish causation.
     """),
     code(common_root + """
     import pandas as pd
@@ -189,9 +189,9 @@ save("03_analyse_f1.ipynb", [
     display(pd.Series(join_counts, name='rows / checks').to_frame())
     """),
     md("""
-    ## Contrôles de périmètre et de jointure
+    ## Scope and join checks
 
-    `raceId` est la clé primaire des courses; `resultId` celle des résultats. Les dimensions s’attachent sur leurs IDs (`driverId`, `constructorId`, `statusId`) avec cardinalité many-to-one validée. On contrôle les lignes à chaque étape. Un seul résultat par pilote et Grand Prix est attendu dans le périmètre.
+    `raceId` is the primary key for races and `resultId` for results. Lookup tables join on their IDs (`driverId`, `constructorId`, `statusId`) with validated many-to-one cardinality. Row counts are checked after each join. One result per driver and Grand Prix is expected in this scope.
     """),
     code("""
     assert join_counts['results_before'] == join_counts['after_race_join'] == join_counts['after_driver_join'] == join_counts['after_constructor_join'] == join_counts['after_status_join']
@@ -201,9 +201,9 @@ save("03_analyse_f1.ipynb", [
     display(pd.crosstab(analysis['period'] if 'period' in analysis else analysis['year'].map(lambda y: f'{y//5*5}–{y//5*5+4}' if y < 2025 else '2025'), analysis['classified'], normalize='index').rename(columns={False:'non-classified share', True:'classified share'}))
     """),
     md("""
-    ## Q1 — L’avantage de la pole position
+    ## Q1 — The pole-position advantage
 
-    La pole est définie avec `grid == 1`, c’est-à-dire la vraie grille après pénalités. Une conversion est comptée lorsque le même pilote a `position == 1`. Les pourcentages sont accompagnés des victoires et des départs en pole; le dénominateur Grand Prix est également affiché.
+    Pole position is defined by `grid == 1`, the actual starting grid after penalties. A conversion is counted when the same driver has `position == 1`. Percentages are shown with pole starts and wins; the Grand Prix count is also displayed.
     """),
     code("""
     display(metrics['q1_season'][['grand_prix_count','pole_starts','pole_wins','pole_to_win_rate']].style.format({'pole_to_win_rate':'{:.1%}'}))
@@ -214,12 +214,12 @@ save("03_analyse_f1.ipynb", [
     print(f"2000–2004: {int(early.pole_wins)}/{int(early.pole_starts)} ({early.pole_to_win_rate:.1%}); 2020–2024: {int(recent.pole_wins)}/{int(recent.pole_starts)} ({recent.pole_to_win_rate:.1%}); 2025: {int(last.pole_wins)}/{int(last.pole_starts)} ({last.pole_to_win_rate:.1%}).")
     """),
     md("""
-    **Conclusion Q1.** La courbe donne le taux saisonnier avec les effectifs `pole_wins / pole_starts` annotés aux extrêmes; le tableau par période donne les effectifs complets. La conversion varie selon les périodes : le départ en pole est un avantage mesurable, mais sa fréquence de conversion ne suffit pas à elle seule à caractériser une tendance monotone de prévisibilité.
+    **Q1 conclusion.** The line chart shows the seasonal rate and annotates the `pole_wins / pole_starts` counts at the endpoints; the period table provides the full counts. Conversion varies across periods: pole position is a measurable advantage, but its conversion rate alone does not show a steady trend in predictability.
     """),
     md("""
-    ## Q2 — Les remontées en course
+    ## Q2 — Race comebacks
 
-    `places_gagnees = grid - position`; une valeur positive correspond à des places gagnées. Seuls les pilotes avec une grille positive et une position classée entrent dans ce calcul. Les non-classés et les grilles non exploitables sont comptés séparément. La mesure principale est le nombre et la part des arrivées classées gagnant au moins cinq places; une seconde mesure rapporte les places gagnées à la taille du plateau, avec un seuil relatif de 20 % des positions possibles.
+    `places_gained = grid - position`; a positive value means places gained. Only drivers with a positive grid position and a classified finish enter this calculation. Unclassified results and unusable grid positions are counted separately. The main measure is the count and share of classified finishes gaining at least five places; a second measure scales places gained to field size, using a relative threshold of 20% of possible positions.
     """),
     code("""
     display(metrics['q2_season'][['eligible_finishes','comebacks_5_places','comeback_rate','field_relative_comebacks','field_relative_comeback_rate','avg_starters']].style.format({'comeback_rate':'{:.1%}','field_relative_comeback_rate':'{:.1%}','avg_starters':'{:.1f}'}))
@@ -231,12 +231,12 @@ save("03_analyse_f1.ipynb", [
     print(f"At least five places: {int(early.comebacks_5_places)}/{int(early.eligible_finishes)} ({early.comeback_rate:.1%}) in 2000–2004; {int(recent.comebacks_5_places)}/{int(recent.eligible_finishes)} ({recent.comeback_rate:.1%}) in 2020–2024; {int(last.comebacks_5_places)}/{int(last.eligible_finishes)} ({last.comeback_rate:.1%}) in 2025. Field-relative rate: {early.field_relative_comeback_rate:.1%} → {recent.field_relative_comeback_rate:.1%} → {last.field_relative_comeback_rate:.1%}.")
     """),
     md("""
-    **Conclusion Q2.** On compare les taux avec leur dénominateur d’arrivées classées exploitables. Le taux de remontées d’au moins cinq places baisse entre les premières périodes et 2020–2024; la mesure relative au plateau permet de vérifier que ce résultat ne tient pas uniquement à des grilles plus ou moins grandes. 2025 est une seule saison et doit se lire séparément.
+    **Q2 conclusion.** Rates are compared using the number of eligible classified finishes as the denominator. The share of comebacks of at least five places falls from the earliest period to 2020–2024; the field-relative measure checks that this pattern is not only due to changes in grid size. 2025 is a single season and should be read separately.
     """),
     md("""
-    ## Q3 — Fiabilité et arrivées
+    ## Q3 — Reliability and finishes
 
-    Un départ est retenu sauf statut explicitement pré-course (`Did not start`, `Did not qualify`, `Did not prequalify`, `107% Rule`, `Withdrew`). Une arrivée classée suit la définition source : `position` renseignée. Les pilotes classés avec un ou plusieurs tours de retard restent donc classés. Les catégories mécaniques/accident ne sont pas agrégées, car les statuts ambigus et historiques ne permettent pas une classification fiable et homogène.
+    A driver is counted as a starter unless the status explicitly indicates a pre-race non-start (`Did not start`, `Did not qualify`, `Did not prequalify`, `107% Rule`, `Withdrew`). A classified finish follows the source definition: `position` is present. Drivers classified one or more laps down therefore remain classified. Mechanical and accident categories are not aggregated because ambiguous historical statuses do not support a reliable, consistent classification.
     """),
     code("""
     display(metrics['q3_season'].assign(non_classification_rate=lambda x: x.non_classification_rate.map('{:.1%}'.format)))
@@ -248,12 +248,12 @@ save("03_analyse_f1.ipynb", [
     print(f"Non-classification among starters: {int(early.non_classified)}/{int(early.starters)} ({early.non_classification_rate:.1%}) in 2000–2004; {int(recent.non_classified)}/{int(recent.starters)} ({recent.non_classification_rate:.1%}) in 2020–2024; {int(last.non_classified)}/{int(last.starters)} ({last.non_classification_rate:.1%}) in 2025.")
     """),
     md("""
-    **Conclusion Q3.** La part de non-classement se calcule parmi les départs effectifs, et non parmi tous les engagements. Elle est plus basse en 2020–2024 qu’en 2000–2004. Cette amélioration descriptive ne démontre pas à elle seule une cause technique précise; règlements, calendriers, circuits et procédures de classement ont évolué.
+    **Q3 conclusion.** The non-classification rate is calculated among actual starters, not all entries. It is lower in 2020–2024 than in 2000–2004. This descriptive change does not establish a specific technical cause; regulations, calendars, circuits, and classification procedures have changed.
     """),
     md("""
-    ## Q4 — Concentration des victoires entre constructeurs
+    ## Q4 — Concentration of constructor wins
 
-    Une victoire correspond à `position == 1`; les points ne sont pas utilisés, car leur barème a changé. Les noms et IDs de constructeurs restent ceux de la source. Une équipe renommée n’est pas fusionnée avec son prédécesseur. L’indice HHI est la somme des carrés des parts de victoires (de 1/N à 1); plus il est élevé, plus la répartition des victoires est concentrée.
+    A win is `position == 1`; points are not used because the points system has changed. Constructor names and IDs are retained as provided by the source. A renamed team is not merged with its predecessor. The HHI is the sum of squared constructor win shares (from 1/N to 1); a higher value means wins are more concentrated.
     """),
     code("""
     display(metrics['q4_season'][['constructors_with_win','dominant_constructor','dominant_wins','total_wins','dominant_win_share','win_share_hhi']].style.format({'dominant_win_share':'{:.1%}','win_share_hhi':'{:.3f}'}))
@@ -264,12 +264,12 @@ save("03_analyse_f1.ipynb", [
     print(f"Winning constructors / dominant-team share: {early.constructors_with_win}, {early.dominant_win_share:.1%} in 2000–2004; {recent.constructors_with_win}, {recent.dominant_win_share:.1%} in 2020–2024; {last.constructors_with_win}, {last.dominant_win_share:.1%} in 2025.")
     """),
     md("""
-    **Conclusion Q4.** Le nombre de constructeurs gagnants et la part du constructeur dominant fluctuent fortement entre périodes. Une concentration élevée apparaît notamment lorsque quelques équipes dominent, mais la série ne progresse pas de façon régulière vers une concentration toujours plus forte. Les libellés d’équipe restent distincts selon les IDs de la source.
+    **Q4 conclusion.** The number of winning constructors and the leading constructor's share vary substantially across periods. Concentration is high when a few teams dominate, but the series does not move steadily toward ever-higher concentration. Team labels remain separate according to the source IDs.
     """),
     md("""
-    ## Comparaison synthétique par périodes
+    ## Summary comparison by period
 
-    Ces indicateurs décrivent des aspects différents de la compétition; ils ne forment pas un score unique de « prévisibilité ». Les chiffres de 2025 sont une saison unique, contre cinq saisons dans les autres périodes.
+    These indicators describe different aspects of competition; together they do not form a single predictability score. The 2025 figures cover one season, while the other periods cover five seasons each.
     """),
     code("""
     summary_path = figure_paths['summary_five_year_indicators.png']
@@ -282,9 +282,9 @@ save("03_analyse_f1.ipynb", [
     display(summary.style.format({'pole_to_win_rate':'{:.1%}','comeback_rate':'{:.1%}','field_relative_comeback_rate':'{:.1%}','non_classification_rate':'{:.1%}','dominant_win_share':'{:.1%}','win_share_hhi':'{:.3f}'}))
     """),
     md("""
-    **Réponse à la question centrale.** Les mesures ne racontent pas une évolution uniforme : les grosses remontées classées sont moins fréquentes et le taux de non-classement parmi les partants a baissé, tandis que la conversion de la pole varie sans tendance monotone nette et que la concentration des victoires entre constructeurs fluctue par cycles de domination. Ces observations suggèrent une compétition plus prévisible sur certains indicateurs récents, mais ne permettent pas d’affirmer que la F1 est devenue globalement et continûment plus prévisible entre 2000 et 2025.
+    **Answer to the central question.** The measures do not show a uniform change: large classified comebacks are less common and non-classification among starters has declined, while pole conversion has no clear monotonic trend and constructor win concentration fluctuates in cycles of dominance. These observations suggest greater predictability on some recent indicators, but do not support a claim that F1 has become more predictable overall and continuously from 2000 to 2025.
 
-    **Limites.** Le dataset est une source secondaire dérivée d’Ergast/Jolpica, susceptible d’erreurs et de conventions historiques différentes. Le nombre de Grands Prix, les formats, les circuits, les règlements, la taille des grilles et les équipes changent. Le champ `position` est utilisé selon la définition du schéma; les catégories de statut n’ont pas été forcées en catégories mécaniques. La période de cinq ans ne rend pas les saisons homogènes, et 2025 est une seule saison. Les résultats sont descriptifs et n’établissent aucune causalité.
+    **Limitations.** The dataset is a secondary source derived from Ergast/Jolpica and may contain errors or differing historical conventions. The number of Grands Prix, formats, circuits, regulations, grid sizes, and teams change over time. The `position` field follows the schema definition; status categories were not forced into mechanical-failure categories. Five-year periods do not make seasons homogeneous, and 2025 is a single season. Results are descriptive and do not establish causation.
     """),
 ])
 

@@ -1,50 +1,50 @@
-# La Formule 1 est-elle devenue plus prévisible entre 2000 et 2025 ?
+# Has Formula 1 become more predictable between 2000 and 2025?
 
-Projet d’analyse descriptive et de datajournalisme sur les Grands Prix de Formule 1. Il étudie les saisons 2000 à 2025 incluses, les pilotes et les constructeurs. Les courses sprint sont exclues de toutes les analyses principales.
+This project is a descriptive data journalism study of Formula 1 Grands Prix. It covers the 2000–2025 seasons, drivers, and constructors. Sprint races are excluded from every main analysis.
 
-## Questions métier
+## Business questions
 
-1. Partir en pole position donne-t-il réellement un avantage pour gagner un Grand Prix ?
-2. Les grandes remontées en course sont-elles devenues plus rares ?
-3. Les pilotes terminent-ils plus souvent les Grands Prix qu’avant ?
-4. Les victoires sont-elles de plus en plus concentrées entre quelques constructeurs ?
+1. Does starting from pole position really give a driver an advantage in winning a Grand Prix?
+2. Have major race comebacks become less common?
+3. Do drivers finish Grands Prix more often than before?
+4. Are Grand Prix wins becoming more concentrated among a few constructors?
 
-## Source, provenance et licence
+## Source, provenance, and license
 
-- Dataset retenu : [Formula 1 World Championship (1950–2026), Atharv Ranjan sur Kaggle](https://www.kaggle.com/datasets/atharvranjan/formula-1-world-championship-1950-present).
-- Dépôt et documentation du créateur : [Arths17/f1-dataset](https://github.com/Arths17/f1-dataset), avec les [descriptions des tables et colonnes](https://github.com/Arths17/f1-dataset/blob/main/output/SCHEMA.md).
-- Données récupérées le **1 décembre 2026** depuis les 17 CSV publiés par le créateur dans `output/`. Le dépôt indique que la base historique vient d’Ergast, que les courses récentes sont ajoutées depuis Jolpica-F1 et que certaines données 2025–2026 viennent de FastF1.
-- Le README du créateur annonce **CC0: Public Domain pour les données**. La licence **MIT du dépôt couvre le code du créateur**, pas les CSV. La page Kaggle ne rendait pas son panneau de licence lisible lors de l’audit; la déclaration CC0 du dépôt du créateur est donc la référence consultée pour la licence des données.
-- L’audit initial est consigné dans [audit_report.md](audit_report.md). Il mesure les fichiers téléchargés et confirme le seuil demandé par le cours avant l’analyse.
+- Dataset: [Formula 1 World Championship (1950–2026), by Atharv Ranjan on Kaggle](https://www.kaggle.com/datasets/atharvranjan/formula-1-world-championship-1950-present).
+- Creator's repository and documentation: [Arths17/f1-dataset](https://github.com/Arths17/f1-dataset), including the [table and column descriptions](https://github.com/Arths17/f1-dataset/blob/main/output/SCHEMA.md).
+- Data retrieved on **December 1, 2026** from the 17 CSV files published by the creator in `output/`. The repository states that the historical base comes from Ergast, recent races are added from Jolpica-F1, and some 2025–2026 data comes from FastF1.
+- The creator's README states that the **data is CC0: Public Domain**. The repository's **MIT license covers the creator's code**, not the CSV data. Kaggle's license panel was not machine-readable during the audit, so the creator's README is the accessible data license statement used here.
+- The initial audit is recorded in [audit_report.md](audit_report.md). It measures the downloaded files and confirms that the course's minimum data threshold is met before analysis.
 
-Les données sources sont conservées intactes dans `data/raw/`. Aucun fichier brut ni traité n’est versionné par Git.
+Raw source data is kept unchanged in `data/raw/`. No raw or processed data files are tracked by Git.
 
-## Résultats principaux
+## Main findings
 
-- **Pole position :** les pilotes en pole remportent 40/85 Grands Prix (47,1 %) en 2000–2004 et 56/107 (52,3 %) en 2020–2024. Le chiffre de 2025 est de 16/24 (66,7 %), une seule saison. Les périodes précédentes fluctuent entre environ 47 % et 53 % : pas de hausse régulière.
-- **Remontées d’au moins cinq places :** parmi les arrivées classées avec une grille positive, la part passe de 363/1 141 (31,8 %) en 2000–2004 à 275/1 821 (15,1 %) en 2020–2024. La mesure tenant compte du nombre de places possibles dans la taille du plateau baisse aussi, de 35,8 % à 21,4 %. En 2025, la mesure absolue est de 68/424 (16,0 %).
-- **Non-classement parmi les départs :** le taux passe de 644/1 785 (36,1 %) en 2000–2004 à 266/2 133 (12,5 %) en 2020–2024, et atteint 52/476 (10,9 %) en 2025. Les positions classées incluent les pilotes avec un ou plusieurs tours de retard lorsque la source indique une position finale.
-- **Concentration des victoires :** la part du constructeur le plus victorieux fluctue plutôt que d’augmenter régulièrement : 67,1 % en 2000–2004, 31,5 % en 2005–2009, 71,6 % en 2015–2019, 56,1 % en 2020–2024 et 58,3 % en 2025. Les IDs et noms de constructeur sont gardés tels que la source les fournit; aucune continuité d’équipe n’est fusionnée.
+- **Pole position:** pole starters won 40/85 Grands Prix (47.1%) in 2000–2004 and 56/107 (52.3%) in 2020–2024. The 2025 figure is 16/24 (66.7%) for a single season. Earlier periods range from about 47% to 53%, with no steady increase.
+- **Comebacks of at least five places:** among classified finishes with a positive grid position, the share falls from 363/1,141 (31.8%) in 2000–2004 to 275/1,821 (15.1%) in 2020–2024. The measure adjusted for the number of possible places in the field also falls, from 35.8% to 21.4%. In 2025, the absolute measure is 68/424 (16.0%).
+- **Non-classification among starters:** the rate falls from 644/1,785 (36.1%) in 2000–2004 to 266/2,133 (12.5%) in 2020–2024, and reaches 52/476 (10.9%) in 2025. Drivers classified despite being one or more laps behind remain classified when the source provides a finishing position.
+- **Constructor win concentration:** the share of wins held by the leading constructor fluctuates rather than increasing steadily: 67.1% in 2000–2004, 31.5% in 2005–2009, 71.6% in 2015–2019, 56.1% in 2020–2024, and 58.3% in 2025. Constructor IDs and names are retained as provided by the source; team continuity across name changes is not merged.
 
-Ces indicateurs donnent une réponse nuancée : les grandes remontées sont moins fréquentes et les pilotes sont plus souvent classés dans les saisons récentes, tandis que la conversion de la pole ne suit pas une tendance régulière et que la domination des constructeurs varie par cycles. Ils suggèrent une évolution vers davantage de prévisibilité sur certains aspects, mais ne permettent pas de conclure à une hausse générale et continue.
+These indicators give a nuanced answer: major comebacks are less common and drivers are classified more often in recent seasons, while pole conversion shows no steady trend and constructor dominance changes in cycles. They suggest greater predictability on some recent measures, but do not support a claim of a general, continuous increase.
 
 ## Figures
 
-![Conversion de la pole par saison](figures/q1_pole_conversion.png)
+![Pole conversion by season](figures/q1_pole_conversion.png)
 
-![Remontées d'au moins cinq places par saison](figures/q2_comebacks.png)
+![Comebacks of at least five places by season](figures/q2_comebacks.png)
 
-![Non-classement parmi les pilotes au départ](figures/q3_non_classification.png)
+![Non-classification among race starters](figures/q3_non_classification.png)
 
-![Victoires des constructeurs et part dominante](figures/q4_constructor_concentration.png)
+![Constructor wins and leading constructor share](figures/q4_constructor_concentration.png)
 
-![Indicateurs synthétiques par période de cinq ans](figures/summary_five_year_indicators.png)
+![Summary indicators by five-year period](figures/summary_five_year_indicators.png)
 
-Chaque figure est suivie d’une conclusion dans le notebook principal `03_analyse_f1.ipynb`.
+Each figure is followed by a conclusion in the main notebook, `03_f1_analysis.ipynb`.
 
-## Installation et accès aux données
+## Installation and data access
 
-Python 3.12 est utilisé pour le développement. Créer un environnement, installer les versions épinglées et télécharger les CSV :
+The project was developed with Python 3.12. Create an environment, install the pinned dependencies, and download the CSV files:
 
 ```bash
 python3 -m venv .venv
@@ -53,21 +53,21 @@ python -m pip install -r requirements.txt
 bash scripts/download_data.sh
 ```
 
-Le téléchargement lit les CSV publics du dépôt du créateur et ne nécessite pas d’authentification Kaggle. Si tu préfères passer par Kaggle, utilise le CLI Kaggle avec une authentification locale; ne place jamais les identifiants dans le dépôt. `data/`, fichiers CSV, exports JSON, caches et artefacts Python sont ignorés par Git.
+The download script reads public CSV files from the creator's repository and does not require Kaggle authentication. If you prefer to download through Kaggle, use the Kaggle CLI with local authentication; never put credentials in the repository. `data/`, CSV files, JSON exports, caches, and Python artifacts are ignored by Git.
 
-## Structure et ordre d’exécution
+## Project structure and run order
 
 ```text
 .
 ├── audit_report.md
 ├── data/
-│   ├── raw/                 # téléchargements locaux, non versionnés
-│   └── processed/           # construit localement par le notebook 02
-├── figures/                 # cinq PNG versionnés
+│   ├── raw/                 # local downloads, not versioned
+│   └── processed/           # generated by notebook 02
+├── figures/                 # five versioned PNG files
 ├── notebooks/
-│   ├── 01_audit_exploration.ipynb
-│   ├── 02_nettoyage.ipynb
-│   └── 03_analyse_f1.ipynb
+│   ├── 01_data_audit.ipynb
+│   ├── 02_data_cleaning.ipynb
+│   └── 03_f1_analysis.ipynb
 ├── scripts/
 │   ├── audit_dataset.py
 │   ├── build_notebooks.py
@@ -76,26 +76,26 @@ Le téléchargement lit les CSV publics du dépôt du créateur et ne nécessite
 └── requirements.txt
 ```
 
-Ouvrir les notebooks dans l’ordre et utiliser **Restart & Run All**. Ils peuvent aussi être exécutés sans interface :
+Open the notebooks in order and use **Restart & Run All**. They can also be executed without the notebook interface:
 
 ```bash
-python -m nbconvert --to notebook --execute --inplace notebooks/01_audit_exploration.ipynb
-python -m nbconvert --to notebook --execute --inplace notebooks/02_nettoyage.ipynb
-python -m nbconvert --to notebook --execute --inplace notebooks/03_analyse_f1.ipynb
+python -m nbconvert --to notebook --execute --inplace notebooks/01_data_audit.ipynb
+python -m nbconvert --to notebook --execute --inplace notebooks/02_data_cleaning.ipynb
+python -m nbconvert --to notebook --execute --inplace notebooks/03_f1_analysis.ipynb
 ```
 
-Le notebook 02 écrit `data/processed/race_results_2000_2025.csv`; il est régénérable et ignoré par Git. Le notebook 03 régénère les PNG dans `figures/`. Pour refaire l’inventaire après téléchargement, lancer `python scripts/audit_dataset.py`.
+Notebook 02 writes `data/processed/race_results_2000_2025.csv`; it can be regenerated and is ignored by Git. Notebook 03 regenerates the PNG files in `figures/`. To rebuild the inventory after downloading the files, run `python scripts/audit_dataset.py`.
 
-## Méthodes et limites
+## Methods and limitations
 
-- `results.csv` représente les résultats de Grands Prix; `sprint_results.csv` est séparé et exclu. La jointure des résultats avec les courses est many-to-one, conserve les 27 590 lignes source et ne laisse aucun résultat orphelin. Les dimensions pilotes, constructeurs et statuts sont aussi contrôlées sans multiplication de lignes.
-- Pour Q1, `grid == 1` mesure la vraie première place de grille après pénalités; le vainqueur est le pilote avec `position == 1`.
-- Pour Q2, `places_gagnees = grid - position`, positif si le pilote gagne des places. Les 2 196 positions finales manquantes et les 60 positions classées avec `grid <= 0` sont conservées mais ne contribuent pas au delta. Le dénominateur est le nombre d’arrivées classées avec grille exploitable; le taux relatif rapporte les places au nombre de positions possibles dans le plateau.
-- Pour Q3, le dénominateur inclut les pilotes ayant pris le départ. Sont écartés de ce dénominateur uniquement les statuts pré-course explicites (`Did not start`, `Did not qualify`, `Did not prequalify`, `107% Rule`, `Withdrew`), qui restent présents dans les données. Une position de classement renseignée signifie classé; les arrivées à un ou plusieurs tours de retard comptent. Les abandons ne sont pas automatiquement attribués à une panne mécanique.
-- Pour Q4, seules les victoires sont utilisées; le HHI présenté est la somme des carrés des parts de victoires par constructeur. Les noms d’équipe tels que dans la source ne sont pas regroupés à travers les changements de nom.
-- Les saisons n’ont pas le même nombre de Grands Prix. Les taux et parts accompagnés d’effectifs sont donc privilégiés. La période 2025 est une seule saison, alors que les autres périodes regroupent cinq saisons.
-- Les circuits, règlements, formats, nombres de voitures, calendriers, équipes et pratiques de classement évoluent. La source secondaire peut contenir des erreurs ou conventions historiques différentes. Une tendance descriptive ne prouve pas une cause.
+- `results.csv` contains Grand Prix results; `sprint_results.csv` is separate and excluded. Joining results to races is many-to-one, preserves all 27,590 source rows, and leaves no unmatched results. Driver, constructor, and status lookups are also checked for row multiplication.
+- For Q1, `grid == 1` identifies the actual first grid position after penalties; the winner is the driver with `position == 1`.
+- For Q2, `places_gained = grid - position`, positive when a driver gains places. The 2,196 missing finishing positions and 60 classified positions with `grid <= 0` are retained but do not contribute to the place change. The denominator is the number of classified finishes with an eligible grid position; the relative rate scales places gained by the number of possible positions in the field.
+- For Q3, the denominator includes drivers who started. Only explicit pre-race statuses (`Did not start`, `Did not qualify`, `Did not prequalify`, `107% Rule`, `Withdrew`) are excluded from that denominator; those rows remain in the data. A provided classified position means classified, including drivers one or more laps behind. Retirements are not automatically categorized as mechanical failures.
+- For Q4, the analysis uses wins rather than points; the reported HHI is the sum of squared constructor win shares. Constructor names are not consolidated across name changes.
+- Seasons have different numbers of Grands Prix, so rates and shares are shown with their counts. 2025 is one season, while other periods contain five seasons.
+- Circuits, regulations, formats, grid sizes, calendars, teams, and classification practices change over time. The secondary source may contain errors or historical differences in convention. Descriptive trends do not prove causation.
 
-## Git et remise
+## Git and submission
 
-Les commits utilisent Conventional Commits en anglais et distinguent les étapes d’audit, d’analyse et de documentation. **Avant la remise finale, ajouter l’enseignant comme collaborateur du dépôt GitHub** si le cours demande un accès direct.
+Commits use English Conventional Commit messages and separate the audit, analysis, and documentation stages. **Before final submission, add the instructor as a collaborator to the GitHub repository** if the course requires direct access.
