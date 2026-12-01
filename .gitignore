@@ -11,6 +11,7 @@ audit_report.json
 
 # Python and notebook artifacts
 __pycache__/
+.cache/
 *.py[cod]
 .ipynb_checkpoints/
 .venv/
